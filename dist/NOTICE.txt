@@ -1,0 +1,18 @@
+AFTERTASTE
+Noncommercial research and portfolio demonstration by Guilherme Oliveira.
+
+MOVIELENS
+The pair-level statistics in neighbors.mjs are derived from MovieLens Latest Small (September 2018). MovieLens data were collected and made available by GroupLens Research at the University of Minnesota. This project is independent of GroupLens.
+Data and conditions of use
+https://files.grouplens.org/datasets/movielens/ml-latest-small-README.html
+https://grouplens.org/datasets/movielens/latest/
+
+F. Maxwell Harper and Joseph A. Konstan. 2015. The MovieLens Datasets: History and Context. ACM Transactions on Interactive Intelligent Systems 5(4), Article 19. https://doi.org/10.1145/2827872
+
+The original conditions apply to all derived MovieLens data here. Use is for research. Cite the source in publications. Do not imply endorsement by GroupLens or the University of Minnesota. Any redistribution, including transformations, must retain those same conditions. Commercial or revenue-bearing use requires prior permission from a GroupLens faculty member. The data come without warranties. Refer to the original README above for full conditions. No user-level records are included in this project.
+
+CATALOG
+Title, release year, director and runtime metadata were checked with Cinemeta, https://v3-cinemeta.strem.io/.
+Movie posters via MetaHub, https://images.metahub.space/. Poster artwork remains the property of its respective rights holders and is excluded from the code download.
+Film notes, tags and mood labels are editorial interpretations. Runtime can vary by release. The cinema header is an AI-generated illustration.
+DM Sans and Playfair Display use the SIL Open Font License, included in dmsans-OFL.txt and playfairdisplay-OFL.txt.
