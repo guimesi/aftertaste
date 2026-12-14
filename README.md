@@ -1,60 +1,121 @@
-# Aftertaste
+# <img src="mark.svg" width="34" alt=""> Aftertaste
 
-Recommend films from natural language preferences and viewing history. Compare user-based evidence with a popularity baseline.
+**You love *In the Mood for Love*. Tonight you want a light romance, a happy ending and a film that fits into 90 minutes. What changes?**
 
-[Interactive demo](https://guimesi.github.io/lab/aftertaste/index.html?lang=en) · [Português](https://guimesi.github.io/lab/aftertaste/index.html?lang=pt)
+[**Compare recommendations →**](https://guimesi.github.io/lab/aftertaste/index.html?lang=en#project) · [Describe your own movie night](https://guimesi.github.io/lab/aftertaste/index.html?lang=en#discover) · [Demo em português](https://guimesi.github.io/lab/aftertaste/index.html?lang=pt#project)
 
-## Quick start
+Aftertaste ranks 95 films using a bilingual rule-based parser, editorial tags and aggregate MovieLens ratings. The browser computes the recommendations locally. You can open a film to inspect its matches, mark favorites and exclude titles you have already seen.
 
-Run `node tests.mjs` and `node demo.mjs` with Node.js 20 or newer.
+## Keep the reference, change the evening
 
-The top-five evaluation recovered the held-out film for 21 of 76 profiles, versus 14 for popularity. The experiment measures collaborative filtering only. This research code omits individual ratings, poster images and the portfolio interface. See [data sources and conditions](dist/NOTICE.txt).
+Open the [comparison](https://guimesi.github.io/lab/aftertaste/index.html?lang=en#project). The left column uses *In the Mood for Love* alone. The right column adds **Light romance, no sad endings**. Try the two runtime limits. The comparison ignores saved preferences so everyone can reproduce it.
 
-## Documentation
+| Request | Candidates | First pick | Runtime |
+| --- | ---: | --- | ---: |
+| Reference only | 94 | Portrait of a Lady on Fire | 121 min |
+| Light romance, no sad endings | 18 | Amélie | 122 min |
+| Same request, [up to 105 min](https://guimesi.github.io/lab/aftertaste/index.html?lang=en&minutes=105#project) | 11 | While You Were Sleeping | 103 min |
+| Same request, [up to 90 min](https://guimesi.github.io/lab/aftertaste/index.html?lang=en&minutes=90#project) | 1 | Palm Springs | 90 min |
 
-A bilingual, browser-local film recommender by Guilherme Oliveira. This download contains the standalone recommendation engine, catalog, evaluation code and test suite. It excludes poster art, the web presentation and user-level MovieLens data. It works without installing third-party dependencies.
+Why does *Amélie* disappear? The runtime limit removes it before scoring. Romance and the happy-ending tag are also required. *Light* affects the order, so a film can still qualify without that tag. If you switch to **Comedy from the 90s** with the [90-minute limit](https://guimesi.github.io/lab/aftertaste/index.html?lang=en&intent=3&minutes=90#project), the catalog runs out of matches.
 
-## Try it
+<details>
+<summary><strong>Passo a passo em português</strong></summary>
 
-Use Node.js 20 or newer. Run the following from the extracted folder.
+1. Abra [O projeto](https://guimesi.github.io/lab/aftertaste/index.html?lang=pt#project). Mantenha **Amor à Flor da Pele** como referência e escolha **Romance leve sem final triste**. A lista da direita começa com *O Fabuloso Destino de Amélie Poulain*.
+2. Selecione [Até 1h45](https://guimesi.github.io/lab/aftertaste/index.html?lang=pt&minutes=105#project). *Enquanto Você Dormia* passa para o primeiro lugar. Com [Até 1h30](https://guimesi.github.io/lab/aftertaste/index.html?lang=pt&minutes=90#project), sobra *Palm Springs*.
+3. Troque a referência e o pedido. Copie o endereço da página para compartilhar a comparação. O link guarda só as opções do comparador e o idioma.
+4. Em [Descobrir](https://guimesi.github.io/lab/aftertaste/index.html?lang=pt#discover), experimente “Adoro In the Mood for Love. Hoje quero um romance leve sem final triste de até 1h45min”. Abra um filme para ver a justificativa. Seus favoritos e os filmes já vistos podem mudar a lista nessa tela.
+
+Para repetir a comparação no terminal, rode `node demo.mjs --compare pt`. O teste com o MovieLens mede apenas a capacidade de recuperar o filme de uma avaliação positiva oculta entre os cinco primeiros.
+
+</details>
+
+## What goes into a recommendation?
+
+1. **Filter.** The [parser](dist/engine.mjs) recognizes titles, genres, date ranges, runtime and common exclusions in Portuguese and English. References, favorites and watched films leave the candidate pool. The parser can miss irony and complex negations. The ending labels are editorial judgments.
+2. **Compare.** Content similarity is the cosine between binary tag vectors, excluding the ending tag. Eight MovieLens viewers rated both *Amélie* and *In the Mood for Love* at least 4/5. Their overlap contributes to this pair’s score. With fewer than three shared positive ratings, the engine uses content alone.
+3. **Rank.** When both signals are present, Balanced mode gives 62% to the requested mood and 38% to mean affinity with up to three closest references or favorites. A small editorial bonus breaks close scores. The engine then penalizes similarity to the previous five picks, with an extra penalty for a repeated director.
+
+<details>
+<summary><strong>Check the score for Amélie</strong></summary>
+
+Let A and B count the positive viewers for each film and n count the viewers they share. Collaborative similarity is `n / sqrt(A × B) × n / (n + 8)`. The second factor discounts small overlaps.
+
+| Component | Value |
+| --- | ---: |
+| Content similarity | 0.589256 |
+| Collaborative similarity | 0.123738 |
+| Pair affinity, 70% content + 30% collaborative | 0.449600 |
+
+This is the affinity for one pair before mood, editorial order and diversity adjustments. The weights are hand-set. The score has no probability interpretation.
+
+</details>
+
+## Does the ratings signal help?
+
+For each of 76 eligible profiles, the [evaluation](model.py) hides the last positive rating by timestamp. A hit means the hidden film appears in the top five, out of 73.3 candidates on average. Both methods rank the same candidates for each profile.
+
+| Method | Hits | Hit@5 |
+| --- | ---: | ---: |
+| Popularity by positive rating count | 14 / 76 | 18.4% |
+| Mean collaborative similarity to prior positives | 21 / 76 | 27.6% |
+
+**Seven more hits overall.** Both methods found the film for 9 profiles. Collaborative similarity alone found it for 12, popularity alone for 5, and neither for 50. This small comparison evaluates the ratings component only. It cannot establish whether the parser, mood ranking or complete recommender meets a viewer’s needs.
+
+<details>
+<summary><strong>Data and evaluation protocol</strong></summary>
+
+MovieLens Latest Small (2018) covers 82 of the 95 catalog titles through IMDb IDs. The slice contains 5,039 ratings by 558 viewers. The live engine uses 1,895 film pairs with at least three shared positive ratings across this slice.
+
+For evaluation, users with IDs divisible by five are excluded from both similarity fitting and popularity counts. Those with at least three ratings of 4/5 or higher in the slice qualify for testing. Ties for the latest positive go to the highest internal film ID. Prior positives leave the candidate pool. Missing pairs contribute zero to the collaborative mean. Popularity breaks similarity ties, then lower film IDs come first.
+
+Rating timestamps can differ from viewing dates. Unrated titles have unknown relevance. The catalog is curated and small.
+
+</details>
+
+## Run it locally
+
+Use Node.js 20+ for the standalone engine. No package installation or API key is required.
 
 ```sh
-node demo.mjs
-node demo.mjs "Gosto de Before Sunrise e quero acreditar no amor de novo, sem final triste"
+git clone https://github.com/guimesi/aftertaste.git
+cd aftertaste
+node demo.mjs --compare en
 node demo.mjs "A gripping thriller under two hours, no horror"
 node tests.mjs
 ```
 
-The demo prints parsed filters, the top five matching films and the number of shared positive viewers for the strongest reference when available. A dash means the pair did not clear the minimum evidence threshold or no reference was provided. A missing score is unknown.
+The [tests](tests.mjs) check eight bilingual prompts and all 165 combinations of 11 references, five requests and three runtime settings in both languages. The [comparison code](dist/scenarios.mjs) is shared with the portfolio. The hosted interface and individual MovieLens ratings are separate from this repository.
 
-## Change the profile
+<details>
+<summary><strong>Test a personal profile</strong></summary>
 
 ```js
 import {parse, rank} from './dist/engine.mjs';
+
 const query = parse('Quero um romance leve sem final triste');
 const profile = {likes: [45, 1], seen: [4]};
-console.table(rank(query, profile).slice(0,5).map(({m, mood, familiar}) => ({title:m.pt, mood, familiar})));
+const picks = rank(query, profile).slice(0, 5);
+console.table(picks.map(({m, mood, familiar}) => ({title: m.pt, mood, familiar})));
 ```
 
-Film IDs are internal. Look them up in dist/catalog.mjs. The optional second argument to rank holds two arrays of IDs. Favorites and watched films are excluded as candidates. Only favorites and explicit references contribute to personal similarity. All annotations are editorial, including the ending tag. The rule-based parser recognizes common requests in Portuguese and English. It can miss unusual phrasing, irony or compound negatives.
+Look up the internal IDs in [the catalog](dist/catalog.mjs). Watched films affect eligibility. Only favorites and explicit references contribute to affinity.
 
-## Algorithm
+</details>
 
-1. Extract required genres, year ranges, runtime ceilings, exclusions, reference films and soft mood attributes. Filter before ranking. Empty results are allowed.
-2. Compare binary tag vectors by cosine, excluding ending tags. Pairwise collaborative similarity is n / sqrt(A * B) multiplied by n / (n + 8), where A and B count positive viewers for each film and n counts shared positive viewers. Positive means at least 4 out of 5. At n >= 3 the blend uses 70% content and 30% collaborative similarity. Otherwise use content only.
-3. Average the three largest affinities or use all available when fewer. In balanced mode with both signals, combine mood match (62%) with affinity (38%). Add at most 0.045 from editorial order. Re-rank greedily with a similarity penalty against the most similar of the last five selections, with an extra penalty for a repeated director. Familiar and surprise modes shift weights and penalties. These hand-set parameters are not learned probabilities.
+<details>
+<summary><strong>Rebuild and verify the MovieLens results</strong></summary>
 
-## Rebuild and evaluate
-
-Use Python 3.10+ with the GroupLens MovieLens Latest Small 2018 release (100,836 ratings by 610 users). Download under the terms in dist/NOTICE.txt. Extract ratings.csv and links.csv and pass their parent directory.
+Use Python 3.10+ and the standard library. The [synthetic tests](test_model.py) need no download. For the full check, obtain [MovieLens Latest Small](https://grouplens.org/datasets/movielens/latest/) from GroupLens under its [data conditions](dist/NOTICE.txt). Point the command at the 2018 folder containing `ratings.csv` and `links.csv`.
 
 ```sh
-python model.py /path/to/ml-latest-small
-node tests.mjs
+python -m unittest -v
+python model.py /path/to/ml-latest-small --check
 ```
 
-The catalog joins to MovieLens through IMDb IDs. The resulting subset has 5,039 ratings from 558 viewers for 82 of 95 films. The live pair matrix uses the full subset. The test separately fits only on users whose IDs are not divisible by five. For evaluation, keep held-out users with at least three positive ratings in this slice. Hide the last positive by rating timestamp, breaking ties by internal film ID. Rank the 82 films minus prior positives. Other titles may have unknown relevance. The mean candidate count is 73.3.
+The check recalculates every retained pair and the paired evaluation, then compares both with [the bundled aggregates](dist/neighbors.mjs). Omit `--check` to regenerate that file.
 
-Hit@5 is 21/76 for mean collaborative similarity with popularity as tie-breaker, versus 14/76 for popularity alone. Popularity counts training users who rated a film positively. Remaining ties follow the internal film ID. The sample is small and the catalog curated. Rating times may differ from viewing times. These numbers do not evaluate the hybrid ranking, parser, ending annotations or actual satisfaction.
+</details>
 
-See dist/NOTICE.txt for attribution and restrictions. This project is for noncommercial research.
+[Data sources, credits and terms](dist/NOTICE.txt) · Noncommercial research and portfolio demonstration.

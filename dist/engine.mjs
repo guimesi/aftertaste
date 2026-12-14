@@ -58,11 +58,13 @@ export function parse(text){
  if(/\b(?:sair da zona|surpreenda|surprise me|fora da bolha|experimentar|algo novo|inesperado|explore)\b/.test(s))q.novelty=2;
  if(/\b(?:mais do mesmo|parecido|similar to|familiar|parecido com)\b/.test(s))q.novelty=0;
  if(/\b(?:acreditar (?:em|no) amor|believe in love)\b/.test(s)){q.must.push('rom');q.want.push('warm','tender');}
- const length=s.match(/\b(\d{1,3}|uma|duas|one|two|three|tres)\s*(minutos?|min[s]?|minutes?|h(?:oras?|ours?|rs?)?)\s*(\d{1,2}|e meia|and a half)?\b/);
+ // Match the whole duration, including compact forms like 1h45min.
+ const length=s.match(/\b(\d{1,3}|uma|duas|one|two|three|tres)\s*(?:(h(?:oras?|ours?|rs?)?)(?:\s*(?:(?:(?:e|and)\s+)?([0-5]?\d)(?:\s*(?:minutos?|minutes?|mins?|m))?|(e meia|and a half)))?|minutos?|minutes?|mins?)\b/);
  if(length){
-  const n=+length[1]||({uma:1,duas:2,one:1,two:2,three:3,tres:3})[length[1]];
-  const extra=length[3]?Number(length[3])||(/meia|half/.test(length[3])?30:0):0;
-  q.limit=Math.max(1,(length[2][0]==='h'?60*n+extra:n)-(/(?:menos de|under|less than|shorter than) $/.test(s.slice(0,length.index))?1:0));
+  const n=Number(length[1])||({uma:1,duas:2,one:1,two:2,three:3,tres:3})[length[1]]||0;
+  const minutes=length[2]?60*n+(length[4]?30:Number(length[3]||0)):n;
+  const strict=/(?:menos de|under|less than|shorter than) $/.test(s.slice(0,length.index));
+  q.limit=Math.max(1,minutes-Number(strict));
  }else if(/\b(?:curto|curtinho|short movie|short film)\b/.test(s))q.limit=100;
  const decade=s.match(/\b(?:anos |decada de |the )((?:19|20)?[2-9]0|2000|2010)s?\b(?!\s*(?:min|hora|h\b))/)||s.match(/\b((?:19|20)?[2-9]0|2000|2010)s\b/);
  if(decade){let y=Number(decade[1]);if(y<100)y+=1900;q.after=y;q.before=y+9;}
