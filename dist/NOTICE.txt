@@ -13,6 +13,6 @@ The original conditions apply to all derived MovieLens data here. Use is for res
 
 CATALOG
 Title, release year, director and runtime metadata were checked with Cinemeta, https://v3-cinemeta.strem.io/.
-The public portfolio uses original geometric, typographic covers rendered locally. No film poster files are distributed here.
+The web demo uses film posters sourced via MetaHub (https://images.metahub.space/). Poster artwork belongs to its respective rights holders and is excluded from the standalone recommendation engine download. The demo draws a geometric cover locally if a poster is unavailable.
 Film notes, tags and mood labels are editorial interpretations. Runtime can vary by release. The cinema header is an AI-generated illustration.
 DM Sans and Playfair Display use the SIL Open Font License, included in dmsans-OFL.txt and playfairdisplay-OFL.txt.
